@@ -136,7 +136,9 @@ class SessionKeywords(RequestsKeywords):
 
         ``headers`` Dictionary of default headers
 
-        ``cookies`` Dictionary of cookies
+        ``cookies`` Dictionary of default cookies sent with every request of the session.
+                    Cookies passed to a request keyword replace these defaults for that request,
+                    they are not merged with the session defaults.
 
         ``auth`` List of username & password for HTTP Basic Auth
 
@@ -604,6 +606,13 @@ class SessionKeywords(RequestsKeywords):
 
         Session will be identified using the ``alias`` name.
         Dictionary of ``headers`` and ``cookies`` to be updated and merged into session data.
+
+        New cookies are added to the session and sent with the following requests. Cookies
+        defined with `Create Session` take precedence over them, so their values are not changed:
+
+        |   ${new_cookies}=    Create Dictionary    extra=1
+        |   Update Session    api    cookies=${new_cookies}
+        |   ${resp}=    GET On Session    api    /users
         """
         session = self._cache.switch(alias)
         session.headers = merge_setting(headers, session.headers)
