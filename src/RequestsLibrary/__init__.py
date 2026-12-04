@@ -93,6 +93,43 @@ class RequestsLibrary(RequestsOnSessionKeywords):
        | text    | Content of the response, in unicode. If ``response.encoding`` is ``None``, encoding will be guessed using chardet. The encoding of the response content is determined based solely on HTTP headers, following RFC 2616 to the letter. If you can take advantage of non-HTTP knowledge to make a better guess at the encoding, you should set ``response.encoding`` appropriately before accessing this property. |
        | url     | Final URL location of Response. |
 
+       = Cookies =
+
+       Cookies can be sent with every request of a session or with a single request only.
+
+       Pass ``cookies`` to `Create Session` to define the cookies sent with every request:
+
+       |   ***** Settings *****
+       |   Library    RequestsLibrary
+       |
+       |   ***** Test Cases *****
+       |   Session Cookies Test
+       |       ${cookies}=    Create Dictionary    token=abc    lang=en
+       |       Create Session    api    https://example.com    cookies=${cookies}
+       |       ${resp}=    GET On Session    api    /users
+
+       Passing ``cookies`` to a request keyword replaces the session cookies for that request,
+       it does not merge them. In the example below only ``token=xyz`` is sent:
+
+       |       ${override}=    Create Dictionary    token=xyz
+       |       ${resp}=    GET On Session    api    /users    cookies=${override}
+
+       Cookies set by the server are stored in the session and sent with the following requests.
+       They are also available in the ``cookies`` attribute of the Response Object:
+
+       |       ${resp}=    GET On Session    api    /login
+       |       ${session_id}=    Set Variable    ${resp.cookies.get('session-id')}
+       |       ${all_cookies}=    Set Variable    ${resp.cookies.get_dict()}
+
+       `Update Session` adds new cookies to the session without touching the ones defined when
+       creating the session. Cookies defined with `Create Session` are sent with every request
+       and take precedence over the session cookies, so their values cannot be changed with
+       `Update Session`:
+
+       |       ${new_cookies}=    Create Dictionary    extra=1
+       |       Update Session    api    cookies=${new_cookies}
+       |       ${resp}=    GET On Session    api    /users
+
        = POST a Multipart-Encoded File =
 
        RequestsLibrary makes it simple to upload Multipart-encoded files, but in order to make sure that the
