@@ -18,9 +18,6 @@ class RequestsKeywords(object):
         self._cache = robot.utils.ConnectionCache("No sessions created")
         self.builtin = BuiltIn()
         self.debug = 0
-        # The following variables are related to session but used in _common_request :(
-        self.timeout = None
-        self.cookies = None
         self.last_response = None
 
     def _common_request(self, method, session, uri, **kwargs):
@@ -35,8 +32,8 @@ class RequestsKeywords(object):
         resp = request_function(
             method,
             self._merge_url(session, uri),
-            timeout=self._get_timeout(kwargs.pop("timeout", None)),
-            cookies=kwargs.pop("cookies", self.cookies),
+            timeout=self._get_timeout(kwargs.pop("timeout", None), session),
+            cookies=kwargs.pop("cookies", getattr(session, "default_cookies", None)),
             **kwargs
         )
 

@@ -96,10 +96,9 @@ class SessionKeywords(RequestsKeywords):
             # not a Boolean nor a String
             s.verify = verify
 
-        # cant pass these into the Session anymore
-        self.timeout = timeout
-        self.cookies = cookies
-
+        s.default_timeout = timeout
+        # Keep request defaults separate from the session's cookie jar.
+        s.default_cookies = cookies
         s.url = url
 
         # Enable http verbosity
@@ -631,8 +630,9 @@ class SessionKeywords(RequestsKeywords):
             msg = "{}Url: {} Expected status".format(msg, resp.url)
             assert_equal(resp.status_code, expected_status, msg)
 
-    def _get_timeout(self, timeout):
-        result = timeout if timeout is not None else self.timeout
+    @staticmethod
+    def _get_timeout(timeout, session):
+        result = timeout if timeout is not None else getattr(session, "default_timeout", None)
 
         if result is None:
             return None
