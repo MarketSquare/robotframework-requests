@@ -100,3 +100,26 @@ def test_common_request_with_touple_timeout_override():
     session, m_common_request = build_mocked_session_common_request(timeout=None)
     m_common_request('get', session, '/', timeout=(123.4, 432.1))
     session.request.assert_called_with('get','http://mocking.rules/', timeout=(123.4, 432.1), cookies={})
+
+
+@mock.patch('requests.Session.request')
+def test_common_request_uses_defaults_from_selected_session(request):
+    keywords = RequestsLibrary()
+    first = keywords.create_session('first', 'http://mocking.rules', timeout='5', cookies={'lang': 'en'})
+    second = keywords.create_session('second', 'http://mocking.rules', timeout=('1', '2'), cookies={'lang': 'fr'})
+
+    keywords._common_request('get', first, '/', timeout='3', cookies={})
+    request.assert_called_with('get', 'http://mocking.rules/', timeout=3.0, cookies={})
+    keywords._common_request('get', second, '/')
+    request.assert_called_with('get', 'http://mocking.rules/', timeout=(1.0, 2.0), cookies={'lang': 'fr'})
+    keywords._common_request('get', first, '/')
+    request.assert_called_with('get', 'http://mocking.rules/', timeout=5.0, cookies={'lang': 'en'})
+
+
+@mock.patch('requests.request')
+def test_sessionless_request_ignores_session_defaults(request):
+    keywords = RequestsLibrary()
+    keywords.create_session('first', 'http://mocking.rules', timeout='5', cookies={'lang': 'en'})
+
+    keywords._common_request('get', None, 'http://mocking.rules/')
+    request.assert_called_with('get', 'http://mocking.rules/', timeout=None, cookies=None)
