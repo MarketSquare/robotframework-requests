@@ -107,6 +107,7 @@ class SessionKeywords(RequestsKeywords):
             self.debug = int(debug)
             httplib.HTTPConnection.debuglevel = self.debug
 
+        session.alias = alias
         self._cache.register(session, alias=alias)
         return session
 
@@ -589,6 +590,28 @@ class SessionKeywords(RequestsKeywords):
             return True
         except RuntimeError:
             return False
+
+    @keyword("Delete Session")
+    def delete_session(self, alias):
+        """Close and remove the session identified by ``alias``.
+
+        Other sessions remain open. An unknown alias fails the keyword.
+        """
+        session = self._cache[alias]
+        session.close()
+        # ConnectionCache only offers bulk removal. Re-register the remaining
+        # sessions without closing them, keeping their aliases and current session.
+        current = self._cache.current
+        remaining = [
+            (item, item.alias if item.alias and self._cache[item.alias] is item else None)
+            for item in self._cache if item is not session
+        ]
+        self._cache.empty_cache()
+        for item, name in remaining:
+            item.alias = name
+            self._cache.register(item, alias=name)
+        if current is not session:
+            self._cache.current = current
 
     @keyword("Delete All Sessions")
     def delete_all_sessions(self):
